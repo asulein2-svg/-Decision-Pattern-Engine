@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Life Pattern Engine</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body { margin:0; font-family: Arial; background:#0f1115; color:#fff; }
+header { padding:20px; text-align:center; background:#151a22; }
+.container { padding:15px; max-width:800px; margin:auto; }
+input, button { padding:12px; border-radius:10px; border:none; margin:5px 0; }
+input { width:100%; }
+button { background:#4f7cff; color:white; cursor:pointer; width:100%; }
+.card { background:#1a2230; padding:10px; margin-top:10px; border-radius:10px; }
+.small { font-size:12px; opacity:0.7; }
+.tag { display:inline-block; padding:3px 8px; margin:2px; background:#2c3b55; border-radius:8px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+<h2>🧠 Life Pattern Engine</h2>
+<div class="small">Офлайн анализ твоих решений</div>
+</header>
+
+<div class="container">
+<input id="text" placeholder="Что ты сделал?" />
+<button onclick="add()">Добавить</button>
+
+<div class="card">
+<b>📊 Паттерны</b>
+<div id="stats"></div>
+</div>
+
+<div class="card">
+<b>📜 История</b>
+<div id="list"></div>
+</div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("lpe") || "[]");
+
+function save(){ localStorage.setItem("lpe", JSON.stringify(data)); }
+
+function add(){
+ const text = document.getElementById("text").value.trim();
+ if(!text) return;
+ data.push({text, time:new Date().toISOString()});
+ save();
+ document.getElementById("text").value="";
+ render();
+}
+
+function render(){
+ let list = document.getElementById("list");
+ list.innerHTML="";
+ data.slice().reverse().forEach(x=>{
+  let d=document.createElement("div");
+  d.className="tag";
+  d.textContent=x.text;
+  list.appendChild(d);
+ });
+ analyze();
+}
+
+function analyze(){
+ let freq={}, hours={};
+ data.forEach(x=>{
+  freq[x.text]=(freq[x.text]||0)+1;
+  hours[new Date(x.time).getHours()]=(hours[new Date(x.time).getHours()]||0)+1;
+ });
+
+ let top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ let h=Object.entries(hours).sort((a,b)=>b[1]-a[1]).slice(0,3);
+
+ let html="<b>🔁 Частые:</b><br>";
+ top.forEach(t=>html+=`<div class='tag'>${t[0]} (${t[1]})</div>`);
+ html+="<br><b>⏰ Часы:</b><br>";
+ h.forEach(t=>html+=`<div class='tag'>${t[0]}:00 (${t[1]})</div>`);
+
+ document.getElementById("stats").innerHTML=html;
+}
+
+render();
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
